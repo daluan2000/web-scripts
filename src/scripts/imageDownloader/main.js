@@ -18,7 +18,7 @@ function isTopWindow() {
 
 export const USERSCRIPT_HEADER = `// @name         Image Downloader
 // @namespace    http://tampermonkey.net/
-// @version      1.2.0
+// @version      1.2.1
 // @description  图片批量下载器 - 捕获页面图片并支持批量下载
 // @match        https://*/*
 // @match        http://*/*
@@ -205,9 +205,7 @@ function normalizeGifQualityMode(mode) {
   const clearCapturedBtn = panel.querySelector('#id-clear-captured');
   const captureBtn = panel.querySelector('#id-capture');
   const autoCaptureToggle = panel.querySelector('#id-auto-capture-toggle');
-  const autoCaptureLabel = panel.querySelector('#id-auto-capture-label');
   const pageSelectionToggle = panel.querySelector('#id-page-selection-toggle');
-  const pageSelectionLabel = panel.querySelector('#id-page-selection-label');
   const prefixInput = panel.querySelector('#id-prefix');
   const gifQualityToggle = panel.querySelector('#id-gif-quality-toggle');
   const minWidthInput = panel.querySelector('#id-min-width');
@@ -315,9 +313,7 @@ function normalizeGifQualityMode(mode) {
   });
 
   pageSelectionToggle.addEventListener('change', () => {
-    const enabled = pageSelectionToggle.checked;
-    pageSelectionLabel.classList.toggle('is-active', enabled);
-    if (enabled) {
+    if (pageSelectionToggle.checked) {
       pageImageSelector.start();
     } else {
       pageImageSelector.stop();
@@ -512,7 +508,6 @@ function normalizeGifQualityMode(mode) {
 
   autoCaptureToggle.addEventListener('change', () => {
     if (autoCaptureToggle.checked) {
-      autoCaptureLabel.classList.add('is-active');
       statusText.textContent = `自动捕获中：累计 ${imageCollection.size} 张`;
       autoCaptureController.start();
       logger.info('自动捕获已开启');
@@ -520,7 +515,6 @@ function normalizeGifQualityMode(mode) {
     }
 
     autoCaptureController.stop();
-    autoCaptureLabel.classList.remove('is-active');
     statusText.textContent = `自动捕获已停止，共捕获 ${imageCollection.size} 张图片`;
     logger.info('自动捕获已停止', { count: imageCollection.size });
   });
