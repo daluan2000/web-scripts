@@ -43,7 +43,7 @@
 
 ### 2. 安装脚本
 
-构建后，在 `dist/` 中选择前缀最新的 `<前缀>-imageDownloader.user.js` 文件。前缀是构建时自动生成的版本标识。
+构建后，在 `dist/` 中选择本次构建生成的 `<前缀>-imageDownloader.user.js` 文件。构建前缀默认自动生成，长度为 4 个字符。
 
 可以使用以下任一方式安装：
 
@@ -120,10 +120,10 @@ npm run test:image
 构建产物输出到 `dist/<前缀>-imageDownloader.user.js`。产物是可直接安装的单文件用户脚本；默认不压缩，并使用自动生成的前缀保留历次构建。需要手动指定前缀时，可执行：
 
 ```bash
-BUILD_PREFIX=my1 npm run build:image
+BUILD_PREFIX=my01 npm run build:image
 ```
 
-自定义前缀只能包含字母、数字、下划线和连字符。
+自定义前缀必须为 4 个字符，只能使用字母、数字、下划线和连字符。
 
 ### 添加原图增强规则
 
