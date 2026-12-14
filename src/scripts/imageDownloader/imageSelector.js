@@ -1,4 +1,5 @@
 import { ResourceSelector } from '@/shared/resourceSelector.js';
+import { getImageDedupKey } from './imageUrl.js';
 
 function getFileName(url) {
   if (!url) return '未命名';
@@ -107,29 +108,33 @@ export class ImageSelector extends ResourceSelector {
    * @param {Array} resources - 图片数组
    * @param {object} options - 渲染选项
    * @param {boolean} options.preserveSelection - 是否保留已选 URL
+   * @param {Iterable<string>} options.pageSelectionKeys - 网页中选中的图片 URL 键
    */
-  render(resources, options = {}) {
-    const preserveSelection = Boolean(options.preserveSelection);
-    const selectedUrls = preserveSelection
-      ? new Set(this.getSelectedResources().map((image) => image?.src).filter(Boolean))
-      : new Set();
+  render(resources, { preserveSelection = false, pageSelectionKeys = [] } = {}) {
+    const selectedKeys = new Set(pageSelectionKeys);
     const previousScrollTop = this.grid.scrollTop;
 
-    super.render(resources);
-
-    if (preserveSelection && selectedUrls.size > 0) {
-      this.resources.forEach((image, index) => {
-        if (selectedUrls.has(image?.src)) {
-          this.selected.add(index);
-        }
+    if (preserveSelection) {
+      this.getSelectedResources().forEach((image) => {
+        selectedKeys.add(getImageDedupKey(image.src));
       });
-      this.updateUI();
-      this.onSelectionChange(this.getSelectedResources());
     }
+
+    super.render(resources, {
+      isInitiallySelected: (image) => selectedKeys.has(getImageDedupKey(image?.src)),
+    });
 
     if (preserveSelection) {
       this.grid.scrollTop = previousScrollTop;
     }
+  }
+
+  setImageSelected(key, checked) {
+    const index = this.resources.findIndex((image) => getImageDedupKey(image?.src) === key);
+    if (index < 0 || this.selected.has(index) === checked) return false;
+
+    this.toggle(index);
+    return true;
   }
 
   /**

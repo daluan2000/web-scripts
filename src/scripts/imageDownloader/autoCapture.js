@@ -1,4 +1,4 @@
-const DOWNLOADER_UI_SELECTOR = '#id-panel, #id-floating-btn';
+const DOWNLOADER_UI_SELECTOR = '#id-panel, #id-floating-btn, #id-page-image-overlay';
 
 function isDownloaderUiNode(node) {
   if (!(node instanceof Element)) return false;

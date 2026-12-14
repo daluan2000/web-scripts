@@ -5,7 +5,7 @@
 import { enhanceImageUrl } from './imageEnhancers.js';
 import { normalizeCapturedImageUrl } from './imageUrl.js';
 
-const DOWNLOADER_UI_SELECTOR = '#id-panel, #id-floating-btn';
+const DOWNLOADER_UI_SELECTOR = '#id-panel, #id-floating-btn, #id-page-image-overlay';
 
 export class ImageCapture {
   /**
@@ -83,15 +83,18 @@ export class ImageCapture {
    * 处理图片元素，支持多种懒加载属性
    */
   processImageElement(img, type, imagesByUrl) {
-    if (this.isDownloaderUiElement(img)) return;
+    const src = this.getImageElementSrc(img);
+    if (src) imagesByUrl.set(src, this.createImageInfo(src, type, img));
+  }
+
+  getImageElementSrc(img) {
+    if (this.isDownloaderUiElement(img)) return null;
 
     // 优先使用真实 URL（非空、非占位符）
-    const src = this.getImageSrc(img.currentSrc) || this.getImageSrc(img.src) ||
+    return this.getImageSrc(img.currentSrc) || this.getImageSrc(img.src) ||
                 this.getImageSrc(img.dataset?.src) ||
                 this.getImageSrc(img.dataset?.original) || this.getImageSrc(img.dataset?.lazy) ||
                 this.getImageSrc(img.getAttribute('data-src')) || this.getImageSrc(img.getAttribute('data-original'));
-
-    if (src) imagesByUrl.set(src, this.createImageInfo(src, type, img));
   }
 
   /**

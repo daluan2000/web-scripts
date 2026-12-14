@@ -31,6 +31,14 @@ export function createPanel() {
         <input type="checkbox" id="id-auto-capture-toggle" />
         自动捕获
       </label>
+      <label
+        class="id-switch-label"
+        id="id-page-selection-label"
+        title="在网页图片右上角显示复选框"
+      >
+        <input type="checkbox" id="id-page-selection-toggle" />
+        网页选图
+      </label>
       <button class="id-btn" id="id-select-all">全选</button>
       <button class="id-btn" id="id-select-none">全不选</button>
       <button class="id-btn" id="id-clear-captured">清空捕获</button>

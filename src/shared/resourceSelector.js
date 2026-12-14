@@ -40,24 +40,30 @@ export class ResourceSelector {
   /**
    * 渲染资源列表
    * @param {Array} resources - 资源数组
+   * @param {object} [options] - 渲染选项
+   * @param {Function} [options.isInitiallySelected] - 判断资源是否应以选中状态渲染
    */
-  render(resources) {
+  render(resources, { isInitiallySelected } = {}) {
     this.resources = resources;
     this.selected.clear();
     this.grid.innerHTML = '';
 
     if (!Array.isArray(resources) || resources.length === 0) {
       this.grid.innerHTML = `<div class="${this.classNames.empty}">${this.emptyText}</div>`;
-      this.onSelectionChange([]);
+      this.onSelectionChange([], { source: 'render' });
       return;
     }
 
     resources.forEach((resource, index) => {
       const item = this.createResourceItem(resource, index);
+      if (isInitiallySelected?.(resource) && this.isSelectable(resource, index)) {
+        this.selected.add(index);
+        item.classList.add(this.classNames.selected);
+      }
       this.grid.appendChild(item);
     });
 
-    this.onSelectionChange([]);
+    this.onSelectionChange(this.getSelectedResources(), { source: 'render' });
   }
 
   /**
