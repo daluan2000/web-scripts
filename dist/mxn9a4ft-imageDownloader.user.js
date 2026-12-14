@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Image Downloader
 // @namespace    http://tampermonkey.net/
-// @version      1.2.1
+// @version      1.2.2
 // @description  图片批量下载器 - 捕获页面图片并支持批量下载
 // @match        https://*/*
 // @match        http://*/*
@@ -805,11 +805,41 @@ const styles = `/**
    =========================== */
 @container image-downloader-controls (min-width: 540px) {
   .id-size-filter-controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    grid-template-columns: repeat(2, minmax(0, 208px)) max-content;
+    justify-content: start;
   }
 
   .id-size-filter-actions {
     grid-column: auto;
+  }
+}
+
+@container image-downloader-controls (min-width: 820px) {
+  .id-size-filter {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 16px;
+  }
+
+  .id-size-filter-header {
+    display: contents;
+  }
+
+  .id-size-filter-title {
+    grid-area: 1 / 1;
+  }
+
+  .id-size-filter-controls {
+    grid-area: 1 / 2;
+  }
+
+  .id-size-filter-summary {
+    grid-area: 1 / 3;
+  }
+
+  .id-size-filter-error {
+    grid-column: 1 / -1;
   }
 }
 
