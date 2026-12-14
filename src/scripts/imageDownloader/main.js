@@ -18,7 +18,7 @@ function isTopWindow() {
 
 export const USERSCRIPT_HEADER = `// @name         Image Downloader
 // @namespace    http://tampermonkey.net/
-// @version      1.1.2
+// @version      1.2.2
 // @description  图片批量下载器 - 捕获页面图片并支持批量下载
 // @match        https://*/*
 // @match        http://*/*
@@ -39,6 +39,8 @@ if (isTopWindow()) {
 import { initFloatingButton, showPanel, hidePanel, togglePanel } from '@/scripts/imageDownloader/floatingButton.js';
 import { ImageCapture } from '@/scripts/imageDownloader/imageCapture.js';
 import { ImageSelector } from '@/scripts/imageDownloader/imageSelector.js';
+import { PageImageSelector } from '@/scripts/imageDownloader/pageImageSelector.js';
+import { getImageDedupKey } from '@/scripts/imageDownloader/imageUrl.js';
 import { BatchDownloader } from '@/scripts/imageDownloader/batchDownloader.js';
 import { createPanel } from '@/scripts/imageDownloader/panel.js';
 import { getActiveEnhancerName, getEnhancerDisplayName } from '@/scripts/imageDownloader/imageEnhancers.js';
@@ -83,6 +85,8 @@ function normalizeGifQualityMode(mode) {
   // 全局状态
   let currentImages = [];
   let selectedImages = [];
+  let downloadSelection = new Map();
+  const pageSelectedImages = new Map();
   const downloadHistory = [];
   let useHighQualityGif = true;
   let sizeFilter = { ...DEFAULT_SIZE_FILTER };
@@ -201,7 +205,7 @@ function normalizeGifQualityMode(mode) {
   const clearCapturedBtn = panel.querySelector('#id-clear-captured');
   const captureBtn = panel.querySelector('#id-capture');
   const autoCaptureToggle = panel.querySelector('#id-auto-capture-toggle');
-  const autoCaptureLabel = panel.querySelector('#id-auto-capture-label');
+  const pageSelectionToggle = panel.querySelector('#id-page-selection-toggle');
   const prefixInput = panel.querySelector('#id-prefix');
   const gifQualityToggle = panel.querySelector('#id-gif-quality-toggle');
   const minWidthInput = panel.querySelector('#id-min-width');
@@ -274,13 +278,46 @@ function normalizeGifQualityMode(mode) {
   // 初始化图片选择器
   imageSelector = new ImageSelector({
     grid,
-    onSelectionChange: (selected) => {
+    onSelectionChange: (selected, { source } = {}) => {
+      if (source !== 'render' && pageSelectedImages.size > 0) {
+        const selectedKeys = new Set(selected.map((image) => getImageDedupKey(image.src)));
+        for (const image of selectedImages) {
+          const key = getImageDedupKey(image.src);
+          if (!selectedKeys.has(key)) pageSelectedImages.delete(key);
+        }
+      }
       selectedImages = selected;
       updateDownloadButton();
     },
     onDimensionsResolved: (src, width, height) => {
       handleDimensionsResolved(src, width, height);
     },
+  });
+
+  const pageImageSelector = new PageImageSelector({
+    isDownloaderUi: (element) => imageCapture.isDownloaderUiElement(element),
+    getSource: (element) => {
+      const src = imageCapture.getImageElementSrc(element);
+      return imageCapture.isValidImage(src) ? src : null;
+    },
+    isSelected: (src) => downloadSelection.has(getImageDedupKey(src)),
+    onSelectionChange: (src, checked) => {
+      const key = getImageDedupKey(src);
+      if (checked) {
+        pageSelectedImages.set(key, { src });
+      } else {
+        pageSelectedImages.delete(key);
+      }
+      if (!imageSelector.setImageSelected(key, checked)) updateDownloadButton();
+    },
+  });
+
+  pageSelectionToggle.addEventListener('change', () => {
+    if (pageSelectionToggle.checked) {
+      pageImageSelector.start();
+    } else {
+      pageImageSelector.stop();
+    }
   });
 
   function syncSizeFilterControls() {
@@ -333,7 +370,10 @@ function normalizeGifQualityMode(mode) {
 
   function renderFilteredImages({ preserveSelection = true } = {}) {
     const visibleImages = filterImagesBySize(currentImages, sizeFilter);
-    imageSelector.render(visibleImages, { preserveSelection });
+    imageSelector.render(visibleImages, {
+      preserveSelection,
+      pageSelectionKeys: pageSelectedImages.keys(),
+    });
     updateSizeFilterSummary(visibleImages.length);
     requestUnknownDimensionResolution();
   }
@@ -468,7 +508,6 @@ function normalizeGifQualityMode(mode) {
 
   autoCaptureToggle.addEventListener('change', () => {
     if (autoCaptureToggle.checked) {
-      autoCaptureLabel.classList.add('is-active');
       statusText.textContent = `自动捕获中：累计 ${imageCollection.size} 张`;
       autoCaptureController.start();
       logger.info('自动捕获已开启');
@@ -476,7 +515,6 @@ function normalizeGifQualityMode(mode) {
     }
 
     autoCaptureController.stop();
-    autoCaptureLabel.classList.remove('is-active');
     statusText.textContent = `自动捕获已停止，共捕获 ${imageCollection.size} 张图片`;
     logger.info('自动捕获已停止', { count: imageCollection.size });
   });
@@ -488,6 +526,7 @@ function normalizeGifQualityMode(mode) {
 
   // 全不选
   selectNoneBtn.addEventListener('click', () => {
+    pageSelectedImages.clear();
     imageSelector.selectNone();
   });
 
@@ -495,6 +534,7 @@ function normalizeGifQualityMode(mode) {
     dimensionResolver.reset();
     imageCollection.clear();
     currentImages = [];
+    pageSelectedImages.clear();
     renderFilteredImages({ preserveSelection: false });
     statusText.textContent = autoCaptureController.active
       ? '已清空捕获，自动捕获将继续累计'
@@ -531,12 +571,12 @@ function normalizeGifQualityMode(mode) {
 
   // 下载
   downloadBtn.addEventListener('click', () => {
-    if (selectedImages.length === 0) {
+    if (downloadSelection.size === 0) {
       alert('请先选择要下载的图片');
       return;
     }
 
-    const imagesToDownload = [...selectedImages];
+    const imagesToDownload = Array.from(downloadSelection.values());
     const prefix = prefixInput.value || getDefaultPrefix();
 
     logger.info('开始下载选中图片', {
@@ -584,7 +624,13 @@ function normalizeGifQualityMode(mode) {
 
   // 更新下载按钮状态
   function updateDownloadButton() {
-    const count = selectedImages.length;
+    downloadSelection = new Map(selectedImages.map((image) => [getImageDedupKey(image.src), image]));
+    for (const [key, image] of pageSelectedImages) {
+      if (!downloadSelection.has(key)) downloadSelection.set(key, image);
+    }
+    pageImageSelector.syncSelection();
+
+    const count = downloadSelection.size;
     downloadBtn.disabled = count === 0;
     downloadBtn.textContent = count === 0 ? '下载选中' : `下载选中 (${count})`;
   }

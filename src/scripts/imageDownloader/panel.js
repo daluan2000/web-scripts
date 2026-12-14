@@ -1,7 +1,7 @@
-import { createElement, removeElement } from '@/shared/dom.js';
+import { createElement } from '@/shared/dom.js';
 import { enableDraggable } from '@/shared/draggable.js';
 import { enableResizable } from '@/shared/resizable.js';
-import { showPanel, hidePanel } from './floatingButton.js';
+import { hidePanel } from './floatingButton.js';
 
 /**
  * 创建主面板
@@ -19,71 +19,41 @@ export function createPanel() {
       <button class="id-panel-close" id="id-close-btn" title="关闭">×</button>
     </div>
     <div class="id-enhancer-status" id="id-enhancer-status"></div>
-    <div class="id-toolbar">
-      <button class="id-btn id-btn-primary" id="id-capture" title="快捷键: Ctrl+Shift+I">
-        <span>🔍</span> 捕获图片
-      </button>
-      <label
-        class="id-switch-label id-auto-capture-label"
-        id="id-auto-capture-label"
-        title="开启后会在滚动和页面变化时持续累计图片"
-      >
-        <input type="checkbox" id="id-auto-capture-toggle" />
-        自动捕获
-      </label>
-      <button class="id-btn" id="id-select-all">全选</button>
-      <button class="id-btn" id="id-select-none">全不选</button>
-      <button class="id-btn" id="id-clear-captured">清空捕获</button>
-      <button class="id-btn id-btn-success" id="id-download" disabled>
-        下载选中
-      </button>
-      <button class="id-btn id-btn-warning" id="id-clear-storage">清除存储</button>
-      <label
-        class="id-switch-label"
-        title="清晰下载速度更慢，体积更大"
-      >
-        <input type="checkbox" id="id-gif-quality-toggle" checked />
-        动图清晰模式
-      </label>
-      <div class="id-toolbar-spacer"></div>
-      <label class="id-prefix-label">
-        文件前缀:
-        <input type="text" id="id-prefix" class="id-input" placeholder="如: photo" />
-      </label>
-    </div>
-    <div class="id-size-filter" aria-label="图片尺寸筛选">
-      <div class="id-size-filter-header">
-        <span class="id-size-filter-title">尺寸筛选</span>
-        <span class="id-size-filter-summary" id="id-size-filter-summary">展示 0/0 · 尺寸未知 0</span>
-      </div>
-      <div class="id-size-filter-controls">
-        <div class="id-size-filter-group">
-          <span class="id-size-filter-group-label">宽度</span>
-          <div class="id-size-range-control">
-            <input type="number" id="id-min-width" class="id-size-input" min="1" step="1" placeholder="最小" aria-label="最小宽度" />
-            <span class="id-size-range-separator">至</span>
-            <input type="number" id="id-max-width" class="id-size-input" min="1" step="1" placeholder="最大" aria-label="最大宽度" />
-            <span class="id-size-unit">px</span>
+    <div class="id-panel-controls">
+      <section class="id-size-filter" aria-labelledby="id-size-filter-title">
+        <div class="id-size-filter-header">
+          <span class="id-size-filter-title" id="id-size-filter-title">尺寸筛选</span>
+          <span class="id-size-filter-summary" id="id-size-filter-summary">展示 0/0 · 尺寸未知 0</span>
+        </div>
+        <div class="id-size-filter-controls">
+          <div class="id-size-filter-group">
+            <span class="id-size-filter-group-label">宽度</span>
+            <div class="id-size-range-control">
+              <input type="number" id="id-min-width" class="id-size-input" min="1" step="1" placeholder="最小" aria-label="最小宽度" />
+              <span class="id-size-range-separator">至</span>
+              <input type="number" id="id-max-width" class="id-size-input" min="1" step="1" placeholder="最大" aria-label="最大宽度" />
+              <span class="id-size-unit">px</span>
+            </div>
+          </div>
+          <div class="id-size-filter-group">
+            <span class="id-size-filter-group-label">高度</span>
+            <div class="id-size-range-control">
+              <input type="number" id="id-min-height" class="id-size-input" min="1" step="1" placeholder="最小" aria-label="最小高度" />
+              <span class="id-size-range-separator">至</span>
+              <input type="number" id="id-max-height" class="id-size-input" min="1" step="1" placeholder="最大" aria-label="最大高度" />
+              <span class="id-size-unit">px</span>
+            </div>
+          </div>
+          <div class="id-size-filter-actions">
+            <label class="id-include-unknown-label" title="尺寸未知的图片不受宽高条件限制">
+              <input type="checkbox" id="id-include-unknown" checked />
+              包含未知尺寸
+            </label>
+            <button type="button" class="id-btn id-size-filter-reset" id="id-reset-size-filter">重置</button>
           </div>
         </div>
-        <div class="id-size-filter-group">
-          <span class="id-size-filter-group-label">高度</span>
-          <div class="id-size-range-control">
-            <input type="number" id="id-min-height" class="id-size-input" min="1" step="1" placeholder="最小" aria-label="最小高度" />
-            <span class="id-size-range-separator">至</span>
-            <input type="number" id="id-max-height" class="id-size-input" min="1" step="1" placeholder="最大" aria-label="最大高度" />
-            <span class="id-size-unit">px</span>
-          </div>
-        </div>
-        <div class="id-size-filter-actions">
-          <label class="id-switch-label id-include-unknown-label" title="尺寸未知的图片不受宽高条件限制">
-            <input type="checkbox" id="id-include-unknown" checked />
-            包含未知尺寸
-          </label>
-          <button type="button" class="id-btn id-size-filter-reset" id="id-reset-size-filter">重置</button>
-        </div>
-      </div>
-      <span class="id-size-filter-error" id="id-size-filter-error" role="alert"></span>
+        <span class="id-size-filter-error" id="id-size-filter-error" role="alert"></span>
+      </section>
     </div>
     <div class="id-image-grid"></div>
     <div class="id-panel-footer">
@@ -93,6 +63,7 @@ export function createPanel() {
     <div class="id-resize-handle"></div>
   `;
 
+  panel.querySelector('.id-panel-controls').prepend(createToolbar());
   document.body.appendChild(panel);
 
   // 初始化拖拽功能
@@ -139,7 +110,7 @@ function initResizable(panel) {
     target: panel,
     handle,
     minWidth: 300,
-    minHeight: 200,
+    minHeight: 300,
   });
 }
 
@@ -153,24 +124,43 @@ export function createImageGrid() {
   return grid;
 }
 
-/**
- * 创建工具栏
- * @param {object} handlers - 事件处理器
- * @returns {HTMLElement} 工具栏元素
- */
-export function createToolbar(handlers = {}) {
+function renderSwitch(id, label, title, checked = false) {
+  return `<label class="id-switch-label" title="${title}">
+    <span>${label}</span>
+    <input type="checkbox" role="switch" id="${id}" ${checked ? 'checked' : ''} />
+    <span class="id-switch-track" aria-hidden="true"></span>
+  </label>`;
+}
+
+export function createToolbar() {
   const toolbar = document.createElement('div');
   toolbar.className = 'id-toolbar';
   toolbar.innerHTML = `
-    <button class="id-btn id-btn-primary" id="id-capture">🔍 捕获图片</button>
-    <label class="id-switch-label id-auto-capture-label" id="id-auto-capture-label">
-      <input type="checkbox" id="id-auto-capture-toggle" />
-      自动捕获
-    </label>
-    <button class="id-btn" id="id-select-all">全选</button>
-    <button class="id-btn" id="id-select-none">全不选</button>
-    <button class="id-btn" id="id-clear-captured">清空捕获</button>
-    <button class="id-btn id-btn-success" id="id-download" disabled>下载选中</button>
+    <div class="id-toolbar-actions">
+      <div class="id-toolbar-primary" role="group" aria-label="捕获和下载">
+        <button type="button" class="id-btn id-btn-outline" id="id-capture" title="快捷键 Ctrl+Shift+I">捕获图片</button>
+        <button type="button" class="id-btn id-btn-primary" id="id-download" disabled>下载选中</button>
+      </div>
+      <div class="id-toolbar-selection" role="group" aria-label="选择图片">
+        <button type="button" class="id-btn" id="id-select-all">全选</button>
+        <button type="button" class="id-btn" id="id-select-none">全不选</button>
+        <button type="button" class="id-btn" id="id-clear-captured">清空捕获</button>
+      </div>
+    </div>
+    <div class="id-toolbar-settings">
+      <div class="id-toolbar-modes" role="group" aria-label="图片模式">
+        ${renderSwitch('id-auto-capture-toggle', '自动捕获', '开启后会在滚动和页面变化时持续累计图片')}
+        ${renderSwitch('id-page-selection-toggle', '网页选图', '在网页图片右上角显示复选框')}
+        ${renderSwitch('id-gif-quality-toggle', '动图清晰模式', '清晰下载速度更慢，体积更大', true)}
+      </div>
+      <div class="id-toolbar-file">
+        <label class="id-prefix-label">
+          <span>文件前缀</span>
+          <input type="text" id="id-prefix" class="id-input" placeholder="如 photo" />
+        </label>
+        <button type="button" class="id-btn id-btn-danger" id="id-clear-storage">清除存储</button>
+      </div>
+    </div>
   `;
   return toolbar;
 }

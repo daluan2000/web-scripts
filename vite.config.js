@@ -10,8 +10,8 @@ const scripts = selectedScript ? [selectedScript] : ['imageDownloader'];
 function getBuildPrefix() {
   const configuredPrefix = String(process.env.BUILD_PREFIX || '').trim();
   if (configuredPrefix) {
-    if (!/^[0-9A-Za-z_-]+$/.test(configuredPrefix)) {
-      throw new Error('BUILD_PREFIX 只能包含字母、数字、下划线和连字符');
+    if (!/^[0-9A-Za-z_-]{4}$/.test(configuredPrefix)) {
+      throw new Error('BUILD_PREFIX 必须为 4 个字符，只能使用字母、数字、下划线和连字符');
     }
     return configuredPrefix;
   }

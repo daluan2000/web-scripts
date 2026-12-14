@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Image Downloader
 // @namespace    http://tampermonkey.net/
-// @version      1.1.2
+// @version      1.2.2
 // @description  图片批量下载器 - 捕获页面图片并支持批量下载
 // @match        https://*/*
 // @match        http://*/*
@@ -168,6 +168,11 @@ const styles = `/**
    主面板
    =========================== */
 .id-panel {
+  --id-accent: #5147be;
+  --id-accent-hover: #4339a3;
+  --id-border: #dbe0eb;
+  --id-control-height: 34px;
+  --id-control-radius: 8px;
   position: fixed;
   top: 50%;
   left: 50%;
@@ -175,7 +180,9 @@ const styles = `/**
   width: 600px;
   height: 450px;
   min-width: 300px;
-  min-height: 200px;
+  min-height: min(300px, 100dvh);
+  max-width: 100vw;
+  max-height: 100dvh;
   background: #ffffff;
   border-radius: 12px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
@@ -184,6 +191,12 @@ const styles = `/**
   overflow: hidden;
   z-index: 2147483646;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+.id-panel-header,
+.id-enhancer-status,
+.id-panel-footer {
+  flex-shrink: 0;
 }
 
 /* 面板头部 */
@@ -240,145 +253,223 @@ const styles = `/**
 /* ===========================
    工具栏
    =========================== */
-.id-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  background: #f8f9fa;
-  border-bottom: 1px solid #e9ecef;
-  flex-wrap: wrap;
+.id-panel-controls {
+  container: image-downloader-controls / inline-size;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: #fff;
+  border-bottom: 1px solid #e7eaf2;
 }
 
-.id-toolbar-spacer {
-  flex: 1;
+.id-toolbar {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.id-toolbar-actions,
+.id-toolbar-settings,
+.id-toolbar-primary,
+.id-toolbar-selection,
+.id-toolbar-modes,
+.id-toolbar-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.id-toolbar-actions,
+.id-toolbar-settings,
+.id-toolbar-file {
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.id-toolbar-settings {
+  padding-top: 10px;
+  border-top: 1px solid #eef0f5;
 }
 
 .id-btn {
-  padding: 8px 14px;
-  border: 1px solid #ddd;
-  background: white;
-  border-radius: 6px;
+  box-sizing: border-box;
+  min-height: var(--id-control-height);
+  padding: 5px 10px;
+  border: 1px solid var(--id-border);
+  background: #fff;
+  border-radius: var(--id-control-radius);
   cursor: pointer;
+  font: inherit;
   font-size: 13px;
-  color: #333;
-  transition: all 0.2s;
-  display: flex;
+  font-weight: 550;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: #354058;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  transition: background-color 0.16s, border-color 0.16s;
 }
 
 .id-btn:hover:not(:disabled) {
-  background: #f0f0f0;
-  border-color: #ccc;
-}
-
-.id-btn:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
-.id-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  background: #f1f3f8;
+  border-color: #bfc7da;
 }
 
 .id-btn-primary {
-  background: #667eea;
-  border-color: #667eea;
-  color: white;
+  background: var(--id-accent);
+  border-color: var(--id-accent);
+  color: #fff;
 }
 
 .id-btn-primary:hover:not(:disabled) {
-  background: #5a6fd6;
-  border-color: #5a6fd6;
+  background: var(--id-accent-hover);
+  border-color: var(--id-accent-hover);
 }
 
-.id-btn-success {
-  background: #48bb78;
-  border-color: #48bb78;
-  color: white;
+.id-btn:disabled {
+  background: #eef0f5;
+  border-color: #e2e5ef;
+  color: #5d6880;
+  cursor: not-allowed;
 }
 
-.id-btn-success:hover:not(:disabled) {
-  background: #38a169;
-  border-color: #38a169;
+.id-btn-outline {
+  border-color: #c9c3ed;
+  color: var(--id-accent);
 }
 
-.id-btn-warning {
-  background: #f59e0b;
-  border-color: #d97706;
-  color: white;
+.id-btn-outline:hover:not(:disabled) {
+  background: #f3f1ff;
+  border-color: var(--id-accent);
 }
 
-.id-btn-warning:hover:not(:disabled) {
-  background: #ea580c;
-  border-color: #ea580c;
+.id-btn-danger {
+  border-color: transparent;
+  color: #a53142;
+  font-size: 12px;
+}
+
+.id-btn-danger:hover:not(:disabled) {
+  background: #fff0f2;
+  border-color: #f5ccd3;
 }
 
 .id-prefix-label {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: #666;
+  gap: 7px;
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  font-size: 12px;
+  color: #47526b;
 }
 
 .id-switch-label {
+  position: relative;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border: 1px solid #ddd;
-  background: #fff;
-  border-radius: 6px;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--id-control-height);
+  padding: 4px 8px;
+  border: 1px solid #e6e8f1;
+  background: #f7f8fc;
+  border-radius: var(--id-control-radius);
   font-size: 12px;
-  color: #555;
+  font-weight: 500;
+  white-space: nowrap;
+  color: #354058;
   user-select: none;
   cursor: pointer;
 }
 
 .id-switch-label input {
+  display: block;
+  position: absolute;
+  width: 1px;
+  height: 1px;
   margin: 0;
-  cursor: pointer;
+  opacity: 0;
 }
 
-.id-auto-capture-label.is-active {
-  color: #276749;
-  background: #f0fff4;
-  border-color: #48bb78;
-  box-shadow: 0 0 0 2px rgba(72, 187, 120, 0.12);
+.id-switch-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 32px;
+  height: 18px;
+  border-radius: 999px;
+  background: #69758d;
+  transition: background-color 0.16s;
+}
+
+.id-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.16s;
+}
+
+.id-switch-label input:checked + .id-switch-track {
+  background: var(--id-accent);
+}
+
+.id-switch-label input:checked + .id-switch-track::after {
+  transform: translateX(14px);
+}
+
+.id-btn:focus-visible,
+.id-input:focus-visible,
+.id-switch-label input:focus-visible + .id-switch-track,
+.id-include-unknown-label input:focus-visible {
+  outline: 2px solid var(--id-accent);
+  outline-offset: 2px;
 }
 
 .id-input {
-  padding: 6px 10px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  font-size: 13px;
-  width: 100px;
-  outline: none;
-  transition: border-color 0.2s;
-}
-
-.id-input:focus {
-  border-color: #667eea;
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  width: 132px;
+  min-width: 0;
+  min-height: var(--id-control-height);
+  padding: 5px 8px;
+  border: 1px solid var(--id-border);
+  border-radius: var(--id-control-radius);
+  background: #fff;
+  color: #354058;
+  font: inherit;
 }
 
 /* ===========================
    尺寸筛选
    =========================== */
 .id-size-filter {
-  padding: 10px 16px 12px;
-  background: #fbfcff;
-  border-bottom: 1px solid #e9ecef;
+  margin: 0 14px 12px;
+  padding: 9px 10px;
+  background: #f7f8fc;
+  border: 1px solid #e6e8f1;
+  border-radius: 10px;
   font-size: 12px;
-  color: #555;
+  color: #47526b;
 }
 
 .id-size-filter-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px 10px;
   margin-bottom: 8px;
 }
 
@@ -389,17 +480,16 @@ const styles = `/**
 }
 
 .id-size-filter-controls {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 7px 10px;
 }
 
 .id-size-filter-group {
   display: flex;
   align-items: center;
   gap: 7px;
-  flex: 0 0 auto;
   min-width: 0;
 }
 
@@ -411,19 +501,20 @@ const styles = `/**
 
 .id-size-range-control {
   display: grid;
-  grid-template-columns: 58px 20px 58px 24px;
+  grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr) 24px;
   align-items: center;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   min-width: 0;
+  min-height: calc(var(--id-control-height) - 2px);
   overflow: hidden;
   background: #fff;
-  border: 1px solid #dfe3eb;
-  border-radius: 8px;
+  border: 1px solid var(--id-border);
+  border-radius: var(--id-control-radius);
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .id-size-range-control:focus-within {
-  border-color: #667eea;
+  border-color: var(--id-accent);
   box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12);
 }
 
@@ -476,24 +567,35 @@ const styles = `/**
 
 .id-size-filter-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
-  margin-left: auto;
+  grid-column: 1 / -1;
 }
 
 .id-include-unknown-label {
-  padding: 6px 9px;
-  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--id-control-height);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.id-include-unknown-label input {
+  margin: 0;
+  accent-color: var(--id-accent);
+  cursor: pointer;
 }
 
 .id-size-filter-reset {
-  padding: 6px 10px;
   font-size: 12px;
 }
 
 .id-size-filter-summary {
-  color: #667eea;
-  white-space: nowrap;
+  color: #586486;
+  font-variant-numeric: tabular-nums;
 }
 
 .id-size-filter-error {
@@ -511,7 +613,8 @@ const styles = `/**
    图片网格
    =========================== */
 .id-image-grid {
-  flex: 1;
+  box-sizing: border-box;
+  flex: 1 0 88px;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
@@ -700,30 +803,97 @@ const styles = `/**
 /* ===========================
    响应式调整
    =========================== */
+@container image-downloader-controls (min-width: 540px) {
+  .id-size-filter-controls {
+    grid-template-columns: repeat(2, minmax(0, 208px)) max-content;
+    justify-content: start;
+  }
+
+  .id-size-filter-actions {
+    grid-column: auto;
+  }
+}
+
+@container image-downloader-controls (min-width: 820px) {
+  .id-size-filter {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 16px;
+  }
+
+  .id-size-filter-header {
+    display: contents;
+  }
+
+  .id-size-filter-title {
+    grid-area: 1 / 1;
+  }
+
+  .id-size-filter-controls {
+    grid-area: 1 / 2;
+  }
+
+  .id-size-filter-summary {
+    grid-area: 1 / 3;
+  }
+
+  .id-size-filter-error {
+    grid-column: 1 / -1;
+  }
+}
+
+@container image-downloader-controls (width < 680px) {
+  .id-toolbar-file {
+    flex-basis: 100%;
+  }
+}
+
+@container image-downloader-controls (width < 420px) {
+  .id-toolbar-primary,
+  .id-toolbar-selection {
+    flex-basis: 100%;
+  }
+
+  .id-toolbar-primary .id-btn,
+  .id-toolbar-selection .id-btn,
+  .id-switch-label,
+  .id-prefix-label {
+    flex: 1 1 auto;
+  }
+
+  .id-size-filter-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .id-switch-track,
+  .id-switch-track::after {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .id-switch-track {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+
+  .id-switch-track::after {
+    background: Canvas;
+  }
+
+  .id-switch-label input:checked + .id-switch-track {
+    background: Highlight;
+  }
+}
+
 @media (max-width: 640px) {
   .id-panel {
     width: 95%;
     height: 80%;
     min-width: 280px;
-    min-height: 300px;
-  }
-
-  .id-toolbar {
-    gap: 6px;
-    padding: 8px 12px;
-  }
-
-  .id-size-filter {
-    padding: 8px 12px;
-  }
-
-  .id-size-filter-controls {
-    gap: 8px;
-  }
-
-  .id-btn {
-    padding: 6px 10px;
-    font-size: 12px;
   }
 
   .id-image-grid {
@@ -749,34 +919,6 @@ const styles = `/**
   .id-image-info {
     padding: 6px 4px;
     font-size: 10px;
-  }
-
-  .id-prefix-label {
-    width: 100%;
-    margin-top: 4px;
-  }
-
-  .id-input {
-    flex: 1;
-    width: auto;
-  }
-
-  .id-size-filter-header {
-    margin-bottom: 7px;
-  }
-
-  .id-size-filter-group {
-    flex-basis: 100%;
-  }
-
-  .id-size-filter-actions {
-    width: 100%;
-    margin-left: 0;
-  }
-
-  .id-include-unknown-label {
-    flex: 1;
-    justify-content: center;
   }
 }
 `;
@@ -1119,7 +1261,7 @@ function getImageDedupKey(url) {
     return url;
   }
 }
-const DOWNLOADER_UI_SELECTOR$1 = "#id-panel, #id-floating-btn";
+const DOWNLOADER_UI_SELECTOR$1 = "#id-panel, #id-floating-btn, #id-page-image-overlay";
 class ImageCapture {
   /**
    * 获取当前页面所有图片
@@ -1179,10 +1321,13 @@ class ImageCapture {
    * 处理图片元素，支持多种懒加载属性
    */
   processImageElement(img, type, imagesByUrl) {
-    var _a2, _b2, _c2;
-    if (this.isDownloaderUiElement(img)) return;
-    const src = this.getImageSrc(img.currentSrc) || this.getImageSrc(img.src) || this.getImageSrc((_a2 = img.dataset) == null ? void 0 : _a2.src) || this.getImageSrc((_b2 = img.dataset) == null ? void 0 : _b2.original) || this.getImageSrc((_c2 = img.dataset) == null ? void 0 : _c2.lazy) || this.getImageSrc(img.getAttribute("data-src")) || this.getImageSrc(img.getAttribute("data-original"));
+    const src = this.getImageElementSrc(img);
     if (src) imagesByUrl.set(src, this.createImageInfo(src, type, img));
+  }
+  getImageElementSrc(img) {
+    var _a2, _b2, _c2;
+    if (this.isDownloaderUiElement(img)) return null;
+    return this.getImageSrc(img.currentSrc) || this.getImageSrc(img.src) || this.getImageSrc((_a2 = img.dataset) == null ? void 0 : _a2.src) || this.getImageSrc((_b2 = img.dataset) == null ? void 0 : _b2.original) || this.getImageSrc((_c2 = img.dataset) == null ? void 0 : _c2.lazy) || this.getImageSrc(img.getAttribute("data-src")) || this.getImageSrc(img.getAttribute("data-original"));
   }
   /**
    * 处理懒加载属性
@@ -1416,21 +1561,27 @@ class ResourceSelector {
   /**
    * 渲染资源列表
    * @param {Array} resources - 资源数组
+   * @param {object} [options] - 渲染选项
+   * @param {Function} [options.isInitiallySelected] - 判断资源是否应以选中状态渲染
    */
-  render(resources) {
+  render(resources, { isInitiallySelected } = {}) {
     this.resources = resources;
     this.selected.clear();
     this.grid.innerHTML = "";
     if (!Array.isArray(resources) || resources.length === 0) {
       this.grid.innerHTML = `<div class="${this.classNames.empty}">${this.emptyText}</div>`;
-      this.onSelectionChange([]);
+      this.onSelectionChange([], { source: "render" });
       return;
     }
     resources.forEach((resource, index) => {
       const item = this.createResourceItem(resource, index);
+      if ((isInitiallySelected == null ? void 0 : isInitiallySelected(resource)) && this.isSelectable(resource, index)) {
+        this.selected.add(index);
+        item.classList.add(this.classNames.selected);
+      }
       this.grid.appendChild(item);
     });
-    this.onSelectionChange([]);
+    this.onSelectionChange(this.getSelectedResources(), { source: "render" });
   }
   /**
    * 切换选择状态
@@ -1663,24 +1814,28 @@ class ImageSelector extends ResourceSelector {
    * @param {Array} resources - 图片数组
    * @param {object} options - 渲染选项
    * @param {boolean} options.preserveSelection - 是否保留已选 URL
+   * @param {Iterable<string>} options.pageSelectionKeys - 网页中选中的图片 URL 键
    */
-  render(resources, options = {}) {
-    const preserveSelection = Boolean(options.preserveSelection);
-    const selectedUrls = preserveSelection ? new Set(this.getSelectedResources().map((image) => image == null ? void 0 : image.src).filter(Boolean)) : /* @__PURE__ */ new Set();
+  render(resources, { preserveSelection = false, pageSelectionKeys = [] } = {}) {
+    const selectedKeys = new Set(pageSelectionKeys);
     const previousScrollTop = this.grid.scrollTop;
-    super.render(resources);
-    if (preserveSelection && selectedUrls.size > 0) {
-      this.resources.forEach((image, index) => {
-        if (selectedUrls.has(image == null ? void 0 : image.src)) {
-          this.selected.add(index);
-        }
+    if (preserveSelection) {
+      this.getSelectedResources().forEach((image) => {
+        selectedKeys.add(getImageDedupKey(image.src));
       });
-      this.updateUI();
-      this.onSelectionChange(this.getSelectedResources());
     }
+    super.render(resources, {
+      isInitiallySelected: (image) => selectedKeys.has(getImageDedupKey(image == null ? void 0 : image.src))
+    });
     if (preserveSelection) {
       this.grid.scrollTop = previousScrollTop;
     }
+  }
+  setImageSelected(key, checked) {
+    const index = this.resources.findIndex((image) => getImageDedupKey(image == null ? void 0 : image.src) === key);
+    if (index < 0 || this.selected.has(index) === checked) return false;
+    this.toggle(index);
+    return true;
   }
   /**
    * 兼容旧调用名称
@@ -1699,6 +1854,275 @@ class ImageSelector extends ResourceSelector {
     const sizeEl = (_a2 = this.grid.querySelector(`[data-index="${index}"]`)) == null ? void 0 : _a2.querySelector(".id-size");
     if (sizeEl) sizeEl.textContent = `${width}×${height}`;
     return true;
+  }
+}
+const CHECKBOX_SIZE = 18;
+const CHECKBOX_INSET = 3;
+const CONTROL_EVENTS = [
+  "pointerdown",
+  "pointerup",
+  "mousedown",
+  "mouseup",
+  "touchstart",
+  "touchend",
+  "click",
+  "dblclick",
+  "auxclick",
+  "keydown",
+  "keyup",
+  "input",
+  "change"
+];
+const CHECKBOX_STYLE = `
+  input {
+    position: absolute;
+    box-sizing: border-box;
+    margin: 0;
+    pointer-events: auto;
+    cursor: pointer;
+    color-scheme: light;
+    accent-color: #1677ff;
+  }
+  input:focus-visible {
+    outline: 2px solid #1677ff;
+    outline-offset: 1px;
+  }
+`;
+function visitImages(node, visit) {
+  var _a2;
+  if (node.localName === "img") visit(node);
+  (_a2 = node.querySelectorAll) == null ? void 0 : _a2.call(node, "img").forEach(visit);
+}
+function getClippingBounds(element, cache) {
+  if (cache.has(element)) return cache.get(element);
+  const { overflowX, overflowY } = window.getComputedStyle(element);
+  let bounds = null;
+  if (overflowX !== "visible" || overflowY !== "visible") {
+    const rect = element.getBoundingClientRect();
+    const scaleX = element.offsetWidth ? rect.width / element.offsetWidth : 1;
+    const scaleY = element.offsetHeight ? rect.height / element.offsetHeight : 1;
+    const left = rect.left + element.clientLeft * scaleX;
+    const top = rect.top + element.clientTop * scaleY;
+    bounds = {
+      left: overflowX === "visible" ? -Infinity : left,
+      right: overflowX === "visible" ? Infinity : left + element.clientWidth * scaleX,
+      top: overflowY === "visible" ? -Infinity : top,
+      bottom: overflowY === "visible" ? Infinity : top + element.clientHeight * scaleY
+    };
+  }
+  cache.set(element, bounds);
+  return bounds;
+}
+function getCheckboxPosition(image, viewport, clipCache) {
+  if (image.checkVisibility) {
+    if (!image.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return null;
+  } else if (window.getComputedStyle(image).visibility !== "visible") {
+    return null;
+  }
+  const rect = image.getBoundingClientRect();
+  let left = Math.max(viewport.left, rect.left);
+  let right = Math.min(viewport.right, rect.right);
+  let top = Math.max(viewport.top, rect.top);
+  let bottom = Math.min(viewport.bottom, rect.bottom);
+  for (let parent = image.parentElement; parent && parent !== document.documentElement; parent = parent.parentElement) {
+    const clip = getClippingBounds(parent, clipCache);
+    if (!clip) continue;
+    left = Math.max(left, clip.left);
+    right = Math.min(right, clip.right);
+    top = Math.max(top, clip.top);
+    bottom = Math.min(bottom, clip.bottom);
+  }
+  const size = Math.min(CHECKBOX_SIZE, right - left, bottom - top);
+  if (size < 1) return null;
+  const inset = Math.min(CHECKBOX_INSET, right - left - size, bottom - top - size);
+  return { left: right - inset - size, top: top + inset, size };
+}
+class PageImageSelector {
+  constructor({ isDownloaderUi, getSource, isSelected, onSelectionChange }) {
+    this.isDownloaderUi = isDownloaderUi;
+    this.getSource = getSource;
+    this.isSelected = isSelected;
+    this.onSelectionChange = onSelectionChange;
+    this.observedImages = /* @__PURE__ */ new Set();
+    this.visibleImages = /* @__PURE__ */ new Set();
+    this.controls = /* @__PURE__ */ new Map();
+    this.host = null;
+    this.frame = null;
+    this.scheduleRefresh = () => {
+      if (!this.host || this.frame !== null) return;
+      this.frame = window.requestAnimationFrame(() => {
+        this.frame = null;
+        this.refresh();
+      });
+    };
+  }
+  start() {
+    var _a2, _b2;
+    if (this.host) return;
+    const host = document.createElement("div");
+    host.id = "id-page-image-overlay";
+    host.style.cssText = `
+      all: initial !important;
+      display: block !important;
+      position: fixed !important;
+      inset: 0 !important;
+      overflow: hidden !important;
+      pointer-events: none !important;
+      z-index: 2147483645 !important;
+    `;
+    this.host = host;
+    this.root = host.attachShadow({ mode: "open" });
+    const style = document.createElement("style");
+    style.textContent = CHECKBOX_STYLE;
+    this.root.append(style);
+    CONTROL_EVENTS.forEach((type) => {
+      this.root.addEventListener(type, (event) => event.stopPropagation());
+    });
+    document.documentElement.append(host);
+    this.resizeObserver = new ResizeObserver(this.scheduleRefresh);
+    this.resizeObserver.observe(document.documentElement);
+    this.resizeObserver.observe(document.body);
+    this.intersectionObserver = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!this.observedImages.has(target)) continue;
+        if (isIntersecting) {
+          this.visibleImages.add(target);
+          this.resizeObserver.observe(target);
+        } else {
+          this.visibleImages.delete(target);
+          this.resizeObserver.unobserve(target);
+        }
+      }
+      this.scheduleRefresh();
+    });
+    visitImages(document, (image) => this.observeImage(image));
+    this.mutationObserver = new MutationObserver((mutations) => {
+      let pageChanged = false;
+      for (const { target, addedNodes, removedNodes, type } of mutations) {
+        const element = target instanceof Element ? target : target.parentElement;
+        if (this.isDownloaderUi(element)) continue;
+        pageChanged = true;
+        if (type !== "childList") continue;
+        for (const node of addedNodes) visitImages(node, (image) => this.observeImage(image));
+        for (const node of removedNodes) visitImages(node, (image) => this.unobserveRemovedImage(image));
+      }
+      if (pageChanged) this.scheduleRefresh();
+    });
+    this.mutationObserver.observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: [
+        "src",
+        "srcset",
+        "sizes",
+        "media",
+        "data-src",
+        "data-original",
+        "data-lazy",
+        "class",
+        "style",
+        "hidden",
+        "open",
+        "width",
+        "height",
+        "alt"
+      ]
+    });
+    this.listeners = new AbortController();
+    const options = { capture: true, passive: true, signal: this.listeners.signal };
+    window.addEventListener("scroll", this.scheduleRefresh, options);
+    window.addEventListener("resize", this.scheduleRefresh, options);
+    (_a2 = window.visualViewport) == null ? void 0 : _a2.addEventListener("scroll", this.scheduleRefresh, options);
+    (_b2 = window.visualViewport) == null ? void 0 : _b2.addEventListener("resize", this.scheduleRefresh, options);
+    document.addEventListener("load", this.scheduleRefresh, options);
+  }
+  stop() {
+    if (!this.host) return;
+    this.listeners.abort();
+    this.intersectionObserver.disconnect();
+    this.resizeObserver.disconnect();
+    this.mutationObserver.disconnect();
+    if (this.frame !== null) window.cancelAnimationFrame(this.frame);
+    this.host.remove();
+    this.host = null;
+    this.root = null;
+    this.frame = null;
+    this.observedImages.clear();
+    this.visibleImages.clear();
+    this.controls.clear();
+  }
+  observeImage(image) {
+    if (this.observedImages.has(image) || this.isDownloaderUi(image)) return;
+    this.observedImages.add(image);
+    this.intersectionObserver.observe(image);
+  }
+  unobserveRemovedImage(image) {
+    if (image.isConnected && !this.isDownloaderUi(image)) return;
+    if (!this.observedImages.delete(image)) return;
+    this.visibleImages.delete(image);
+    this.intersectionObserver.unobserve(image);
+    this.resizeObserver.unobserve(image);
+  }
+  syncSelection() {
+    for (const { input, src } of this.controls.values()) {
+      input.checked = this.isSelected(src);
+    }
+  }
+  refresh() {
+    var _a2;
+    const visualViewport = window.visualViewport;
+    const root = document.documentElement;
+    const left = (visualViewport == null ? void 0 : visualViewport.offsetLeft) ?? 0;
+    const top = (visualViewport == null ? void 0 : visualViewport.offsetTop) ?? 0;
+    const viewport = {
+      left,
+      top,
+      right: left + ((visualViewport == null ? void 0 : visualViewport.width) ?? root.clientWidth),
+      bottom: top + ((visualViewport == null ? void 0 : visualViewport.height) ?? root.clientHeight)
+    };
+    const clipCache = /* @__PURE__ */ new Map();
+    const placements = /* @__PURE__ */ new Map();
+    for (const image of this.visibleImages) {
+      if (!image.isConnected) continue;
+      const position = getCheckboxPosition(image, viewport, clipCache);
+      const src = position && this.getSource(image);
+      if (src) placements.set(image, { ...position, src });
+    }
+    for (const [image, { input }] of this.controls) {
+      if (placements.has(image)) continue;
+      input.remove();
+      this.controls.delete(image);
+    }
+    for (const [image, { left: left2, top: top2, size, src }] of placements) {
+      const control = this.controls.get(image) ?? this.createControl(image);
+      control.src = src;
+      const { input } = control;
+      input.setAttribute("aria-label", ((_a2 = image.alt) == null ? void 0 : _a2.trim()) ? `选择图片：${image.alt.trim()}` : "选择图片");
+      input.checked = this.isSelected(src);
+      input.style.left = `${left2}px`;
+      input.style.top = `${top2}px`;
+      input.style.width = `${size}px`;
+      input.style.height = `${size}px`;
+    }
+  }
+  createControl(image) {
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    const control = { input, src: "" };
+    input.addEventListener("change", () => {
+      const currentSrc = image.isConnected ? this.getSource(image) : null;
+      if (!currentSrc || currentSrc !== control.src) {
+        this.syncSelection();
+        this.scheduleRefresh();
+        return;
+      }
+      this.onSelectionChange(currentSrc, input.checked);
+    });
+    this.controls.set(image, control);
+    this.root.append(input);
+    return control;
   }
 }
 var X = { trailer: 59 };
@@ -2857,71 +3281,41 @@ function createPanel() {
       <button class="id-panel-close" id="id-close-btn" title="关闭">×</button>
     </div>
     <div class="id-enhancer-status" id="id-enhancer-status"></div>
-    <div class="id-toolbar">
-      <button class="id-btn id-btn-primary" id="id-capture" title="快捷键: Ctrl+Shift+I">
-        <span>🔍</span> 捕获图片
-      </button>
-      <label
-        class="id-switch-label id-auto-capture-label"
-        id="id-auto-capture-label"
-        title="开启后会在滚动和页面变化时持续累计图片"
-      >
-        <input type="checkbox" id="id-auto-capture-toggle" />
-        自动捕获
-      </label>
-      <button class="id-btn" id="id-select-all">全选</button>
-      <button class="id-btn" id="id-select-none">全不选</button>
-      <button class="id-btn" id="id-clear-captured">清空捕获</button>
-      <button class="id-btn id-btn-success" id="id-download" disabled>
-        下载选中
-      </button>
-      <button class="id-btn id-btn-warning" id="id-clear-storage">清除存储</button>
-      <label
-        class="id-switch-label"
-        title="清晰下载速度更慢，体积更大"
-      >
-        <input type="checkbox" id="id-gif-quality-toggle" checked />
-        动图清晰模式
-      </label>
-      <div class="id-toolbar-spacer"></div>
-      <label class="id-prefix-label">
-        文件前缀:
-        <input type="text" id="id-prefix" class="id-input" placeholder="如: photo" />
-      </label>
-    </div>
-    <div class="id-size-filter" aria-label="图片尺寸筛选">
-      <div class="id-size-filter-header">
-        <span class="id-size-filter-title">尺寸筛选</span>
-        <span class="id-size-filter-summary" id="id-size-filter-summary">展示 0/0 · 尺寸未知 0</span>
-      </div>
-      <div class="id-size-filter-controls">
-        <div class="id-size-filter-group">
-          <span class="id-size-filter-group-label">宽度</span>
-          <div class="id-size-range-control">
-            <input type="number" id="id-min-width" class="id-size-input" min="1" step="1" placeholder="最小" aria-label="最小宽度" />
-            <span class="id-size-range-separator">至</span>
-            <input type="number" id="id-max-width" class="id-size-input" min="1" step="1" placeholder="最大" aria-label="最大宽度" />
-            <span class="id-size-unit">px</span>
+    <div class="id-panel-controls">
+      <section class="id-size-filter" aria-labelledby="id-size-filter-title">
+        <div class="id-size-filter-header">
+          <span class="id-size-filter-title" id="id-size-filter-title">尺寸筛选</span>
+          <span class="id-size-filter-summary" id="id-size-filter-summary">展示 0/0 · 尺寸未知 0</span>
+        </div>
+        <div class="id-size-filter-controls">
+          <div class="id-size-filter-group">
+            <span class="id-size-filter-group-label">宽度</span>
+            <div class="id-size-range-control">
+              <input type="number" id="id-min-width" class="id-size-input" min="1" step="1" placeholder="最小" aria-label="最小宽度" />
+              <span class="id-size-range-separator">至</span>
+              <input type="number" id="id-max-width" class="id-size-input" min="1" step="1" placeholder="最大" aria-label="最大宽度" />
+              <span class="id-size-unit">px</span>
+            </div>
+          </div>
+          <div class="id-size-filter-group">
+            <span class="id-size-filter-group-label">高度</span>
+            <div class="id-size-range-control">
+              <input type="number" id="id-min-height" class="id-size-input" min="1" step="1" placeholder="最小" aria-label="最小高度" />
+              <span class="id-size-range-separator">至</span>
+              <input type="number" id="id-max-height" class="id-size-input" min="1" step="1" placeholder="最大" aria-label="最大高度" />
+              <span class="id-size-unit">px</span>
+            </div>
+          </div>
+          <div class="id-size-filter-actions">
+            <label class="id-include-unknown-label" title="尺寸未知的图片不受宽高条件限制">
+              <input type="checkbox" id="id-include-unknown" checked />
+              包含未知尺寸
+            </label>
+            <button type="button" class="id-btn id-size-filter-reset" id="id-reset-size-filter">重置</button>
           </div>
         </div>
-        <div class="id-size-filter-group">
-          <span class="id-size-filter-group-label">高度</span>
-          <div class="id-size-range-control">
-            <input type="number" id="id-min-height" class="id-size-input" min="1" step="1" placeholder="最小" aria-label="最小高度" />
-            <span class="id-size-range-separator">至</span>
-            <input type="number" id="id-max-height" class="id-size-input" min="1" step="1" placeholder="最大" aria-label="最大高度" />
-            <span class="id-size-unit">px</span>
-          </div>
-        </div>
-        <div class="id-size-filter-actions">
-          <label class="id-switch-label id-include-unknown-label" title="尺寸未知的图片不受宽高条件限制">
-            <input type="checkbox" id="id-include-unknown" checked />
-            包含未知尺寸
-          </label>
-          <button type="button" class="id-btn id-size-filter-reset" id="id-reset-size-filter">重置</button>
-        </div>
-      </div>
-      <span class="id-size-filter-error" id="id-size-filter-error" role="alert"></span>
+        <span class="id-size-filter-error" id="id-size-filter-error" role="alert"></span>
+      </section>
     </div>
     <div class="id-image-grid"></div>
     <div class="id-panel-footer">
@@ -2930,6 +3324,7 @@ function createPanel() {
     </div>
     <div class="id-resize-handle"></div>
   `;
+  panel.querySelector(".id-panel-controls").prepend(createToolbar());
   document.body.appendChild(panel);
   initDraggable(panel);
   initResizable(panel);
@@ -2957,8 +3352,47 @@ function initResizable(panel) {
     target: panel,
     handle,
     minWidth: 300,
-    minHeight: 200
+    minHeight: 300
   });
+}
+function renderSwitch(id, label, title, checked = false) {
+  return `<label class="id-switch-label" title="${title}">
+    <span>${label}</span>
+    <input type="checkbox" role="switch" id="${id}" ${checked ? "checked" : ""} />
+    <span class="id-switch-track" aria-hidden="true"></span>
+  </label>`;
+}
+function createToolbar() {
+  const toolbar = document.createElement("div");
+  toolbar.className = "id-toolbar";
+  toolbar.innerHTML = `
+    <div class="id-toolbar-actions">
+      <div class="id-toolbar-primary" role="group" aria-label="捕获和下载">
+        <button type="button" class="id-btn id-btn-outline" id="id-capture" title="快捷键 Ctrl+Shift+I">捕获图片</button>
+        <button type="button" class="id-btn id-btn-primary" id="id-download" disabled>下载选中</button>
+      </div>
+      <div class="id-toolbar-selection" role="group" aria-label="选择图片">
+        <button type="button" class="id-btn" id="id-select-all">全选</button>
+        <button type="button" class="id-btn" id="id-select-none">全不选</button>
+        <button type="button" class="id-btn" id="id-clear-captured">清空捕获</button>
+      </div>
+    </div>
+    <div class="id-toolbar-settings">
+      <div class="id-toolbar-modes" role="group" aria-label="图片模式">
+        ${renderSwitch("id-auto-capture-toggle", "自动捕获", "开启后会在滚动和页面变化时持续累计图片")}
+        ${renderSwitch("id-page-selection-toggle", "网页选图", "在网页图片右上角显示复选框")}
+        ${renderSwitch("id-gif-quality-toggle", "动图清晰模式", "清晰下载速度更慢，体积更大", true)}
+      </div>
+      <div class="id-toolbar-file">
+        <label class="id-prefix-label">
+          <span>文件前缀</span>
+          <input type="text" id="id-prefix" class="id-input" placeholder="如 photo" />
+        </label>
+        <button type="button" class="id-btn id-btn-danger" id="id-clear-storage">清除存储</button>
+      </div>
+    </div>
+  `;
+  return toolbar;
 }
 const naturalCollator = new Intl.Collator(void 0, {
   numeric: true,
@@ -3063,7 +3497,7 @@ class ImageCollection {
     return this.records.size;
   }
 }
-const DOWNLOADER_UI_SELECTOR = "#id-panel, #id-floating-btn";
+const DOWNLOADER_UI_SELECTOR = "#id-panel, #id-floating-btn, #id-page-image-overlay";
 function isDownloaderUiNode(node) {
   if (!(node instanceof Element)) return false;
   return Boolean(node.closest(DOWNLOADER_UI_SELECTOR));
@@ -3394,6 +3828,8 @@ function normalizeGifQualityMode(mode) {
   window.__imageDownloaderInitialized = true;
   let currentImages = [];
   let selectedImages = [];
+  let downloadSelection = /* @__PURE__ */ new Map();
+  const pageSelectedImages = /* @__PURE__ */ new Map();
   const downloadHistory = [];
   let useHighQualityGif = true;
   let sizeFilter = { ...DEFAULT_SIZE_FILTER };
@@ -3484,7 +3920,7 @@ function normalizeGifQualityMode(mode) {
     const clearCapturedBtn = panel.querySelector("#id-clear-captured");
     const captureBtn = panel.querySelector("#id-capture");
     const autoCaptureToggle = panel.querySelector("#id-auto-capture-toggle");
-    const autoCaptureLabel = panel.querySelector("#id-auto-capture-label");
+    const pageSelectionToggle = panel.querySelector("#id-page-selection-toggle");
     const prefixInput = panel.querySelector("#id-prefix");
     const gifQualityToggle = panel.querySelector("#id-gif-quality-toggle");
     const minWidthInput = panel.querySelector("#id-min-width");
@@ -3543,12 +3979,43 @@ function normalizeGifQualityMode(mode) {
     });
     imageSelector = new ImageSelector({
       grid,
-      onSelectionChange: (selected) => {
+      onSelectionChange: (selected, { source } = {}) => {
+        if (source !== "render" && pageSelectedImages.size > 0) {
+          const selectedKeys = new Set(selected.map((image) => getImageDedupKey(image.src)));
+          for (const image of selectedImages) {
+            const key = getImageDedupKey(image.src);
+            if (!selectedKeys.has(key)) pageSelectedImages.delete(key);
+          }
+        }
         selectedImages = selected;
         updateDownloadButton();
       },
       onDimensionsResolved: (src, width, height) => {
         handleDimensionsResolved(src, width, height);
+      }
+    });
+    const pageImageSelector = new PageImageSelector({
+      isDownloaderUi: (element) => imageCapture.isDownloaderUiElement(element),
+      getSource: (element) => {
+        const src = imageCapture.getImageElementSrc(element);
+        return imageCapture.isValidImage(src) ? src : null;
+      },
+      isSelected: (src) => downloadSelection.has(getImageDedupKey(src)),
+      onSelectionChange: (src, checked) => {
+        const key = getImageDedupKey(src);
+        if (checked) {
+          pageSelectedImages.set(key, { src });
+        } else {
+          pageSelectedImages.delete(key);
+        }
+        if (!imageSelector.setImageSelected(key, checked)) updateDownloadButton();
+      }
+    });
+    pageSelectionToggle.addEventListener("change", () => {
+      if (pageSelectionToggle.checked) {
+        pageImageSelector.start();
+      } else {
+        pageImageSelector.stop();
       }
     });
     function syncSizeFilterControls() {
@@ -3593,7 +4060,10 @@ function normalizeGifQualityMode(mode) {
     }
     function renderFilteredImages({ preserveSelection = true } = {}) {
       const visibleImages = filterImagesBySize(currentImages, sizeFilter);
-      imageSelector.render(visibleImages, { preserveSelection });
+      imageSelector.render(visibleImages, {
+        preserveSelection,
+        pageSelectionKeys: pageSelectedImages.keys()
+      });
       updateSizeFilterSummary(visibleImages.length);
       requestUnknownDimensionResolution();
     }
@@ -3700,14 +4170,12 @@ function normalizeGifQualityMode(mode) {
     resetSizeFilterBtn.addEventListener("click", resetSizeFilter);
     autoCaptureToggle.addEventListener("change", () => {
       if (autoCaptureToggle.checked) {
-        autoCaptureLabel.classList.add("is-active");
         statusText.textContent = `自动捕获中：累计 ${imageCollection.size} 张`;
         autoCaptureController.start();
         logger.info("自动捕获已开启");
         return;
       }
       autoCaptureController.stop();
-      autoCaptureLabel.classList.remove("is-active");
       statusText.textContent = `自动捕获已停止，共捕获 ${imageCollection.size} 张图片`;
       logger.info("自动捕获已停止", { count: imageCollection.size });
     });
@@ -3715,12 +4183,14 @@ function normalizeGifQualityMode(mode) {
       imageSelector.selectAll();
     });
     selectNoneBtn.addEventListener("click", () => {
+      pageSelectedImages.clear();
       imageSelector.selectNone();
     });
     clearCapturedBtn.addEventListener("click", () => {
       dimensionResolver.reset();
       imageCollection.clear();
       currentImages = [];
+      pageSelectedImages.clear();
       renderFilteredImages({ preserveSelection: false });
       statusText.textContent = autoCaptureController.active ? "已清空捕获，自动捕获将继续累计" : "已清空捕获图片";
       logger.info("已清空当前捕获图片");
@@ -3749,11 +4219,11 @@ function normalizeGifQualityMode(mode) {
       }
     });
     downloadBtn.addEventListener("click", () => {
-      if (selectedImages.length === 0) {
+      if (downloadSelection.size === 0) {
         alert("请先选择要下载的图片");
         return;
       }
-      const imagesToDownload = [...selectedImages];
+      const imagesToDownload = Array.from(downloadSelection.values());
       const prefix = prefixInput.value || getDefaultPrefix();
       logger.info("开始下载选中图片", {
         count: imagesToDownload.length,
@@ -3793,7 +4263,12 @@ function normalizeGifQualityMode(mode) {
       downloader.download(imagesToDownload);
     });
     function updateDownloadButton() {
-      const count = selectedImages.length;
+      downloadSelection = new Map(selectedImages.map((image) => [getImageDedupKey(image.src), image]));
+      for (const [key, image] of pageSelectedImages) {
+        if (!downloadSelection.has(key)) downloadSelection.set(key, image);
+      }
+      pageImageSelector.syncSelection();
+      const count = downloadSelection.size;
       downloadBtn.disabled = count === 0;
       downloadBtn.textContent = count === 0 ? "下载选中" : `下载选中 (${count})`;
     }
